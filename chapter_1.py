@@ -56,25 +56,18 @@ def main(messages=[]):
     if len(messages) == 0:
         return
 
-    model = providers.pretrained_llm_model()
-
     tokenizer = providers.tokenizer()
 
-    generator = pipeline(
-        "text-generation",
-        model=model,
-        tokenizer=tokenizer,
-        return_full_text=False,
-        max_new_tokens=500,
-        do_sample=False,
-    )
+    model = providers.pretrained_llm_model()
+
+    generator = providers.llm_generator(tokenizer=tokenizer, model=model)
 
     output = generator(messages)
     print(output[0]["generated_text"])
 
 
 if __name__ == "__main__":
-    # main([{'role': 'user', 'content': 'Create a funny joke about chicken'}])
-    tokenizer_demo()
+    main([{"role": "user", "content": "Create a funny joke about chicken"}])
+    # tokenizer_demo()
     # sentence_transformer_demo()
     pass
