@@ -2,3 +2,5 @@ __pycache__
 models
 .venv
 **/*.pdf
+
+hands_on_llm.code-workspace
