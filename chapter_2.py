@@ -2,18 +2,18 @@ from providers import Providers
 
 providers = Providers()
 
+
 def main():
 
     tokenizer = providers.tokenizer()
     model = providers.pretrained_llm_model()
     generator = providers.llm_generator(tokenizer=tokenizer, model=model)
 
-
     prompt = "Write an email apologizing to Sarah for the tragic gardening mishap. Explain how it happened"
 
     output = generator(prompt)
 
-    print(output[0]['generated_text'])
+    print(output[0]["generated_text"])
 
 
 def transformer_process():
@@ -25,7 +25,7 @@ def transformer_process():
 
     # Tokenize the input prompt
     input_ids = tokenizer(prompt, return_tensors="pt").input_ids
-    print(f"Input ids: {input_ids[0:20]}" )
+    print(f"Input ids: {input_ids[0:20]}")
 
     # Get the output of the model before the lm_head, so the one the transformer blocks stream return
     model_output = model.model(input_ids)
@@ -42,8 +42,5 @@ def transformer_process():
     print(f"Response: {output}")
 
 
-
-
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     transformer_process()

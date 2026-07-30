@@ -16,10 +16,17 @@ def check_missing_packages():
         ("openai", "OpenAI SDK"),
         ("transformers", "Sentence Transformer to generate embeddings"),
         ("datasets", "Dataset to collect all the data, necessary for test training"),
+        ('langchain', 'Langchai framework for python to develop LLM'),
+        ('langchain-community', 'Langchain community framework'),
         ("numpy", "Numpy"),
-        ("tqdm", "tqdm is a lightweight Python library for adding fast, customizable progress bars to loops and iterable operations."),
-        ('umap-learn', 'UMAP is a general purpose manifold learning and dimension reduction algorithm'),
-        ('bertopic', "BERTopic is a powerful topic modeling technique that leverages transformers (BERT embeddings) and class-based TF-IDF to create dense clusters of semantically similar documents.")
+        (
+            "tqdm",
+            "tqdm is a lightweight Python library for adding fast, customizable progress bars to loops and iterable operations.",
+        ),
+        (
+            "bertopic",
+            "BERTopic is a powerful topic modeling technique that leverages transformers (BERT embeddings) and class-based TF-IDF to create dense clusters of semantically similar documents.",
+        )
     ]
 
     missing_packages = []
