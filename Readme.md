@@ -1,5 +1,6 @@
 # Hands on LLM
 
+You required to use python version 3.12
 
 
 ## Ruff
@@ -10,7 +11,7 @@
 
 ## Activate pyvenv
 
-    py -m venv .venv
+    py -3.12 -m venv .venv
 
 ## Install llama-cpp-python
 

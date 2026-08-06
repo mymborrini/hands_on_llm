@@ -1,5 +1,5 @@
 import chromadb
-from sentence_transformers import SentenceTransformer
+from sentence_transformers import SentenceTransformer, CrossEncoder
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -7,6 +7,9 @@ import json
 from rank_bm25 import BM25Okapi
 import string
 from sklearn.feature_extraction import _stop_words
+from langchain_community.llms import LlamaCpp
+from langchain_core.prompts import PromptTemplate
+from langchain_classic.chains import LLMChain
 
 class EmbeddingDocuments():
 
@@ -18,7 +21,7 @@ class EmbeddingDocuments():
         self.texts = []
         self.chroma_db_client = chromadb.PersistentClient(path=self.__chroma_db_volume_path)
         self.chroma_db_collection = self.chroma_db_client.get_or_create_collection(self.__chroma_db_collection_name)
-        self.embedding_model = SentenceTransformer(self.__embedding_model_name)
+        self.embedding_model = SentenceTransformer(self.__embedding_model_name, cache_folder="./models")
 
     def embeed(self):
 
@@ -26,6 +29,7 @@ class EmbeddingDocuments():
             print("=" * 50 )
             print(f"Collection {self.__chroma_db_collection_name} already populated with {self.chroma_db_collection.count()} chunks")
             print("=" * 50 )
+            return
 
         total_chunks = 0
         docs_processed = 0
@@ -119,12 +123,21 @@ class SemanticSearch():
             "distance": distances
         })
 
+        reranker = Reranker(passages=documents )
+
         print("=" * 50)
         print("Semantic search result")
         print(results)
         print("=" * 50)
 
-class keywordSearch():
+        print("=" * 50)
+        print("Semantic search result  AFTER reranking")
+        print(reranker.rank(query=query))
+        print("=" * 50)
+        return documents
+
+
+class KeywordSearch():
 
     def __init__(self, embedding_document: EmbeddingDocuments):
         self.embedding_document = embedding_document
@@ -155,10 +168,11 @@ class keywordSearch():
         top_n = np.argpartition(bm25_scores, -num_canditates)[-num_canditates:]
         bm25_hits = [{'corpus_id': idx, 'score': bm25_scores[idx]} for idx in top_n]
         bm25_hits = sorted(bm25_hits, key=lambda x: x['score'], reverse=True)
-       
+
+        passages = [ self.embedding_document.texts[x['corpus_id']].replace("\n", " ") for x in bm25_hits[0:top_k]]
         results = pd.DataFrame({
-            "id": range(top_k),
-            "document": [ self.embedding_document.texts[x['corpus_id']].replace("\n", " ") for x in bm25_hits[0:top_k]],
+            "id": [x['corpus_id'] for x in bm25_hits[0:top_k]],
+            "document": passages,
             "distance": [x['score'] for x in bm25_hits[0:top_k]]
         })
         
@@ -167,10 +181,89 @@ class keywordSearch():
         print(results)
         print("=" * 50)
 
+        reranker = Reranker(passages=passages )
+
+        print("=" * 50)
+        print(f"Top-{top_k} lexical search (BM25) hits")
+        print(results)
+        print("=" * 50)
+
+        print("=" * 50)
+        print(f"Top-{top_k} lexical search (BM25) hits AFTER reranking")
+        print(reranker.rank(query=query))
+        print("=" * 50)
+        return passages
     
 
+class Reranker():
+
+
+    def __init__(self, passages):
+        self.passages = passages
+        self.cross_encoder_model_name = "ms-marco-MiniLM-L6-v2"
+        self.cross_encoder_model = CrossEncoder(self.cross_encoder_model_name, cache_folder="./models")
+
+
+    def rank(self, query):
+        ranks = self.cross_encoder_model.rank(query=query, documents=self.passages, return_documents=True)
+
+        results = pd.DataFrame({
+                    "id": [rank['corpus_id'] for rank in ranks],
+                    "document": [rank['text'] for rank in ranks],
+                    "distance": [ f"{rank['score']:.2f}" for rank in ranks ]
+                })
+
+        print(results)
+
+
+class Rag():
+
+    def __init__(self, search_results):
+        self.llm = self.__llamacpp()
+        self.search_results = search_results
+
+    def response(self, query):
+        user_prompt = self.__user_prompt()
+
+        context_text = "Context from OdooCorp documents:\n\n"
+        for i, chunk in enumerate(self.search_results, 1):
+            context_text += f"[Document {i}]\n{chunk}\n\n"
+
+        basic_chain = user_prompt | self.llm
+        output = basic_chain.invoke({
+            "context": context_text,
+            "question": query
+        })
+
+        print("="*50)
+        print(f"Response from the llm: {output}")
+        print("="*50)
+        
+
+    def __user_prompt(self):
+        template = """
+            <|user|>
+            Relevant information: {context}
+            Provide a concise answer the following question using the relevant information provided above:
+            {question}
+            <|end|>
+            <|assistant|>
+        """
+        return PromptTemplate(
+            template=template,
+            input_variables=["context", "question"]
+        )
 
         
+    def __llamacpp(self):
+
+        return LlamaCpp(
+            model_path='./phi3/Phi-3-mini-4k-instruct-fp16.gguf',
+            max_tokens=500,
+            n_ctx=2048,
+            seed=42,
+            verbose=False
+        )
 
 
 
@@ -179,6 +272,11 @@ if __name__ == '__main__':
     embedding_document = EmbeddingDocuments()
     embedding_document.embeed()
     print("+" * 50)
-    SemanticSearch(embedding_document=embedding_document).search(query=sample_query, number_of_results=3)
+    documents = SemanticSearch(embedding_document=embedding_document).search(query=sample_query, number_of_results=3)
+    Rag(search_results=documents).response(sample_query)
     print("+" * 50)
-    keywordSearch(embedding_document=embedding_document).embeed().search(query=sample_query)
+    print("\n\n\n")
+    print("+" * 50)
+    documents= KeywordSearch(embedding_document=embedding_document).embeed().search(query=sample_query)
+    Rag(search_results=documents).response(sample_query)
+    print("+" * 50)
