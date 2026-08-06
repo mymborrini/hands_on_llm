@@ -3,6 +3,15 @@ from langchain_core.prompts import PromptTemplate
 from langchain_classic.chains import LLMChain
 from langchain_classic.memory.buffer import ConversationBufferMemory
 from langchain_classic.memory.buffer_window import ConversationBufferWindowMemory
+from langchain_classic.memory.summary import ConversationSummaryMemory
+from langchain_openai import ChatOpenAI
+from langchain_community.tools.ddg_search.tool import DuckDuckGoSearchResults
+from langchain_community.agent_toolkits.load_tools import load_tools
+from langchain_core.tools import Tool
+from langchain_classic.agents.agent import AgentExecutor
+from langchain_classic.agents.react.agent import create_react_agent
+
+
 
 class AdvancedTextGenerating():
 
@@ -129,7 +138,41 @@ class AdvancedTextGenerating():
         else:
             raise Exception("Response from run_windowed_conversation_buffer. The age is remembered")
 
-        
+    def run_conversation_summary(self):
+        prompt = self._get_conversation_buffer_prompt()
+        summary_prompt = self.get_summary_prompt_template()
+
+        memory = ConversationSummaryMemory(
+            llm=self.llm,
+            memory_key="chat_history",
+            prompt=summary_prompt
+        )
+
+        llm_chain = LLMChain(
+            llm=self.llm,
+            prompt=prompt,
+            memory=memory
+        )
+
+        # Generate a conversation and ask for the name
+        llm_chain.invoke({'input_prompt': 'Hi! My name is Mattia, I m 35 years old. What is 1 + 1?'})
+        output_1 = llm_chain.invoke({'input_prompt': 'What is the name of the user who asked 1 + 1?'})
+        print(f"Response from llm of run_conversation_summary. Output 1: {output_1}")
+
+        # Check wheter it has summarized everything thus far
+        output_2 = llm_chain.invoke({'input_prompt': 'What was the first question the user asked?'})
+        print(f"Response from llm of run_conversation_summary. Output 2: {output_2}")
+
+        # Check what the summary is thus far
+        memory_res = memory.load_memory_variables({})
+        print(f"Response from llm of run_conversation_summary. Memory Response: {memory_res}")
+
+
+
+
+
+    def get_summary_prompt_template(self):
+        pass
 
     def _get_conversation_buffer_prompt(self):
         template = """
@@ -168,7 +211,74 @@ class AdvancedTextGenerating():
         )
 
 
+class ReactInLangchain():
+
+
+    def __init__(self):
+        # Sinche is locally the api key can be whatever you want 
+        self.open_ai_api_key = "ollama" 
+        self.open_ai_base_url = "http://localhost:11434/v1"
+        self.llm_model = "gpt-oss:20b"
+        self.openai_llm = self.__get_openai_llm()
+
+    def agent_executor(self):
+        react_prompt = self._get_react_prompt()
+        search = DuckDuckGoSearchResults()
+        search_tool = Tool(name="duckduck", description="A web search engine", func=search.run)
+
+        tools = load_tools(['llm-math'], llm=self.openai_llm)
+        tools.append(search_tool)
+
+        agent = create_react_agent(self.openai_llm, tools=tools, prompt=react_prompt)
+        agent_executor = AgentExecutor(
+            agent=agent, 
+            tools=tools,
+            verbose=True,
+            handle_parsing_errors=True
+        )
+
+        # What is the price of a Macbook pro
+        output = agent_executor.invoke(
+            {
+                "input": "What is the current price of a MacBook Pro in USD? How much would it cost in EUR if the exchange rate is 0.85 EUR for 1 USD."
+            }
+        )
+
+        print(f"Run agent_executor. Response: {output}")
+
+    def _get_react_prompt(self):
+        template = """
+        Answering the following questios as best you can. You have access to the following tools: {tools}
+        Use the following format:
+        Question: the input question you must answer
+        Thought: you should always think about to do
+        Action: the action to take, should be one of [{tool_names}]
+        Action Input: the input to the action
+        Observation: the result of the action 
+        ...(this Thought,Action,Action Input,Observation) can repeat N times
+        Thought: I now know the final answer
+        Final Answer: The final answer to the original input question
+
+        Begin!
+
+        Question: {input}
+        Thought: {agent_scratchpad}
+        """
+        return PromptTemplate(
+            template=template,
+            input_variables=["tools","tool_names","input","agent_scratchpad"]
+        )
+
+    def __get_openai_llm(self):
+        return ChatOpenAI(
+                api_key=self.open_ai_api_key,
+                base_url=self.open_ai_base_url,
+                model=self.llm_model,
+                temperature=0.3,
+                max_tokens=500
+            )
+
 if __name__ == '__main__':
     print('Starting Advanced Text generating script')
-    AdvancedTextGenerating().run_windowed_conversation_buffer()
+    ReactInLangchain().agent_executor()
     print('Ending Advanced Text generating script')

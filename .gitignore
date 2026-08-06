@@ -6,3 +6,5 @@ models
 hands_on_llm.code-workspace
 phi3
 .ruff_cache
+rag_texts_bag
+rag_chroma_db_volume
