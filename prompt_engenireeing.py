@@ -128,14 +128,16 @@ class PromptEngineering(Phi3mini):
 
 
 class OutputVerification(Phi3mini):
-
     def __init__(self):
         super().__init__()
 
     def through_examples(self):
-        
+
         zero_shot_prompt = [
-            {'role': 'user', 'content': 'Create a carachter profile for an RPG game in JSON format'}
+            {
+                "role": "user",
+                "content": "Create a carachter profile for an RPG game in JSON format",
+            }
         ]
 
         zero_shot_output = self.pipe(zero_shot_prompt)
@@ -154,12 +156,11 @@ class OutputVerification(Phi3mini):
             }
         """
 
-        one_shot_prompt = [
-            {'role': 'user', 'content': one_shot_template}
-        ]
+        one_shot_prompt = [{"role": "user", "content": one_shot_template}]
 
         one_shot_output = self.pipe(one_shot_prompt)
         print(f"One shot output: {self._text(one_shot_output)}")
+
 
 # Cannot install llama-cpp-python because of a windows problem
 """     def through_grammar(self):
@@ -183,8 +184,6 @@ class OutputVerification(Phi3mini):
 
         print(output)
  """
-    
-
 
 
 if __name__ == "__main__":

@@ -27,6 +27,6 @@ class Phi3mini:
         )
 
         return tokenizer, generator, pipe
-    
+
     def _text(self, outputs):
         return outputs[0]["generated_text"]

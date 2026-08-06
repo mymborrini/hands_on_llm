@@ -12,13 +12,10 @@ from langchain_classic.agents.agent import AgentExecutor
 from langchain_classic.agents.react.agent import create_react_agent
 
 
-
-class AdvancedTextGenerating():
-
-
+class AdvancedTextGenerating:
     def __init__(self):
         self.llm = self.__llamacpp()
-        self.basic_sentence = 'Hi! My name is Mattia. What is 1 + 1?'
+        self.basic_sentence = "Hi! My name is Mattia. What is 1 + 1?"
         pass
 
     def run_without_template(self):
@@ -31,11 +28,9 @@ class AdvancedTextGenerating():
             <s><|user|>{input_prompt}<|end|><|assistant|>
         """
 
-        prompt = PromptTemplate(template = template, input_variables=["input_prompt"])
+        prompt = PromptTemplate(template=template, input_variables=["input_prompt"])
         basic_chain = prompt | self.llm
-        output = basic_chain.invoke({
-            "input_prompt": self.basic_sentence
-        })
+        output = basic_chain.invoke({"input_prompt": self.basic_sentence})
         print(f"Response from the llm: {output}")
 
     def run_chain_multiple_prompts(self):
@@ -82,12 +77,13 @@ class AdvancedTextGenerating():
         # Story
         # ==============================================================
 
-
         title_prompt = self._get_title_prompt()
         title = LLMChain(llm=self.llm, prompt=title_prompt, output_key="title")
 
         character_prompt = self._get_character_prompt()
-        character = LLMChain(llm=self.llm, prompt=character_prompt, output_key="character")
+        character = LLMChain(
+            llm=self.llm, prompt=character_prompt, output_key="character"
+        )
 
         story_prompt = self._get_story_prompt()
         story = LLMChain(llm=self.llm, prompt=story_prompt, output_key="story")
@@ -103,14 +99,12 @@ class AdvancedTextGenerating():
         prompt = self._get_conversation_buffer_prompt()
         memory = ConversationBufferMemory(memory_key="chat_history")
 
-        llm_chain = LLMChain(
-            prompt=prompt,
-            llm=self.llm,
-            memory=memory
-        )
+        llm_chain = LLMChain(prompt=prompt, llm=self.llm, memory=memory)
 
         llm_chain.invoke({"input_prompt": self.basic_sentence})
-        output = llm_chain.invoke({"input_prompt": "What is my name? Just answer with my name"})
+        output = llm_chain.invoke(
+            {"input_prompt": "What is my name? Just answer with my name"}
+        )
         print(f"Response from llm run_memory_conversation_buffer: \n {output}")
 
     def run_windowed_conversation_buffer(self):
@@ -120,56 +114,72 @@ class AdvancedTextGenerating():
         memory = ConversationBufferWindowMemory(k=2, memory_key="chat_history")
         llm_chain = LLMChain(llm=self.llm, memory=memory, prompt=prompt)
 
-        llm_chain.invoke({"input_prompt": 'Hi! My name is Mattia, I m 35 years old. What is 1 + 1?'})
+        llm_chain.invoke(
+            {"input_prompt": "Hi! My name is Mattia, I m 35 years old. What is 1 + 1?"}
+        )
         llm_chain.invoke({"input_prompt": "What is 3+3?"})
 
         # Check wheter the name is remmebered
-        output_1 = llm_chain.invoke({"input_prompt": "What is the name of the person who asked how much was 1 + 1? Just answer with the name"})
+        output_1 = llm_chain.invoke(
+            {
+                "input_prompt": "What is the name of the person who asked how much was 1 + 1? Just answer with the name"
+            }
+        )
         print(f"Response from run_windowed_conversation_buffer. Output 1: {output_1}")
         if "Mattia" in output_1["text"]:
-            print('Response from run_windowed_conversation_buffer. The name is remembered')
+            print(
+                "Response from run_windowed_conversation_buffer. The name is remembered"
+            )
         else:
-            raise Exception("Response from run_windowed_conversation_buffer. The name is forgotten")
+            raise Exception(
+                "Response from run_windowed_conversation_buffer. The name is forgotten"
+            )
 
-        output_2 = llm_chain.invoke({"input_prompt": "What is the age of the person who asked how much was 1 + 1? Just answer with the age"})
+        output_2 = llm_chain.invoke(
+            {
+                "input_prompt": "What is the age of the person who asked how much was 1 + 1? Just answer with the age"
+            }
+        )
         print(f"Response from run_windowed_conversation_buffer. Output 2: {output_2}")
-        if "35" not in output_2['text']:
-            print('Response from run_windowed_conversation_buffer. The age is forgotten')
+        if "35" not in output_2["text"]:
+            print(
+                "Response from run_windowed_conversation_buffer. The age is forgotten"
+            )
         else:
-            raise Exception("Response from run_windowed_conversation_buffer. The age is remembered")
+            raise Exception(
+                "Response from run_windowed_conversation_buffer. The age is remembered"
+            )
 
     def run_conversation_summary(self):
         prompt = self._get_conversation_buffer_prompt()
         summary_prompt = self.get_summary_prompt_template()
 
         memory = ConversationSummaryMemory(
-            llm=self.llm,
-            memory_key="chat_history",
-            prompt=summary_prompt
+            llm=self.llm, memory_key="chat_history", prompt=summary_prompt
         )
 
-        llm_chain = LLMChain(
-            llm=self.llm,
-            prompt=prompt,
-            memory=memory
-        )
+        llm_chain = LLMChain(llm=self.llm, prompt=prompt, memory=memory)
 
         # Generate a conversation and ask for the name
-        llm_chain.invoke({'input_prompt': 'Hi! My name is Mattia, I m 35 years old. What is 1 + 1?'})
-        output_1 = llm_chain.invoke({'input_prompt': 'What is the name of the user who asked 1 + 1?'})
+        llm_chain.invoke(
+            {"input_prompt": "Hi! My name is Mattia, I m 35 years old. What is 1 + 1?"}
+        )
+        output_1 = llm_chain.invoke(
+            {"input_prompt": "What is the name of the user who asked 1 + 1?"}
+        )
         print(f"Response from llm of run_conversation_summary. Output 1: {output_1}")
 
         # Check wheter it has summarized everything thus far
-        output_2 = llm_chain.invoke({'input_prompt': 'What was the first question the user asked?'})
+        output_2 = llm_chain.invoke(
+            {"input_prompt": "What was the first question the user asked?"}
+        )
         print(f"Response from llm of run_conversation_summary. Output 2: {output_2}")
 
         # Check what the summary is thus far
         memory_res = memory.load_memory_variables({})
-        print(f"Response from llm of run_conversation_summary. Memory Response: {memory_res}")
-
-
-
-
+        print(
+            f"Response from llm of run_conversation_summary. Memory Response: {memory_res}"
+        )
 
     def get_summary_prompt_template(self):
         pass
@@ -178,7 +188,9 @@ class AdvancedTextGenerating():
         template = """
                     <s><|user|>Current conversation: {chat_history} {input_prompt}<end><|assistant|> 
                 """
-        return PromptTemplate(template=template, input_variables=["input_prompt", "chat_history"])
+        return PromptTemplate(
+            template=template, input_variables=["input_prompt", "chat_history"]
+        )
 
     def _get_title_prompt(self):
         template = """
@@ -196,27 +208,25 @@ class AdvancedTextGenerating():
         template = """
         <s><|user|>Create a story about {summary} with the title {title}. The main character is: {character}. Only return the story and cannot be longer than the paragraph.<|end|><|assistant|>
         """
-        return PromptTemplate(template=template, input_variables=["summary", "title", "character"])
-
-
+        return PromptTemplate(
+            template=template, input_variables=["summary", "title", "character"]
+        )
 
     def __llamacpp(self):
 
         return LlamaCpp(
-            model_path='./phi3/Phi-3-mini-4k-instruct-fp16.gguf',
+            model_path="./phi3/Phi-3-mini-4k-instruct-fp16.gguf",
             max_tokens=500,
             n_ctx=2048,
             seed=42,
-            verbose=False
+            verbose=False,
         )
 
 
-class ReactInLangchain():
-
-
+class ReactInLangchain:
     def __init__(self):
-        # Sinche is locally the api key can be whatever you want 
-        self.open_ai_api_key = "ollama" 
+        # Sinche is locally the api key can be whatever you want
+        self.open_ai_api_key = "ollama"
         self.open_ai_base_url = "http://localhost:11434/v1"
         self.llm_model = "gpt-oss:20b"
         self.openai_llm = self.__get_openai_llm()
@@ -224,17 +234,16 @@ class ReactInLangchain():
     def agent_executor(self):
         react_prompt = self._get_react_prompt()
         search = DuckDuckGoSearchResults()
-        search_tool = Tool(name="duckduck", description="A web search engine", func=search.run)
+        search_tool = Tool(
+            name="duckduck", description="A web search engine", func=search.run
+        )
 
-        tools = load_tools(['llm-math'], llm=self.openai_llm)
+        tools = load_tools(["llm-math"], llm=self.openai_llm)
         tools.append(search_tool)
 
         agent = create_react_agent(self.openai_llm, tools=tools, prompt=react_prompt)
         agent_executor = AgentExecutor(
-            agent=agent, 
-            tools=tools,
-            verbose=True,
-            handle_parsing_errors=True
+            agent=agent, tools=tools, verbose=True, handle_parsing_errors=True
         )
 
         # What is the price of a Macbook pro
@@ -266,19 +275,20 @@ class ReactInLangchain():
         """
         return PromptTemplate(
             template=template,
-            input_variables=["tools","tool_names","input","agent_scratchpad"]
+            input_variables=["tools", "tool_names", "input", "agent_scratchpad"],
         )
 
     def __get_openai_llm(self):
         return ChatOpenAI(
-                api_key=self.open_ai_api_key,
-                base_url=self.open_ai_base_url,
-                model=self.llm_model,
-                temperature=0.3,
-                max_tokens=500
-            )
+            api_key=self.open_ai_api_key,
+            base_url=self.open_ai_base_url,
+            model=self.llm_model,
+            temperature=0.3,
+            max_tokens=500,
+        )
 
-if __name__ == '__main__':
-    print('Starting Advanced Text generating script')
+
+if __name__ == "__main__":
+    print("Starting Advanced Text generating script")
     ReactInLangchain().agent_executor()
-    print('Ending Advanced Text generating script')
+    print("Ending Advanced Text generating script")
